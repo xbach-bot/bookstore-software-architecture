@@ -1,0 +1,24 @@
+@startuml Staff_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Staff Service - 8007
+
+package "<<service>>\n**Staff Service - 8007**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [StaffView\nGET /api/staff/] as E1
+        [HealthView\nGET /health/] as E2
+    }
+}
+
+note bottom of SVC
+  Placeholder service
+  No database or business logic
+  Returns status OK
+end note
+
+@enduml

@@ -1,0 +1,24 @@
+@startuml RecommenderAI_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Recommender AI Service - 8011
+
+package "<<service>>\n**Recommender AI Service - 8011**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [RecommenderView\nGET /api/recommender/] as E1
+        [HealthView\nGET /health/] as E2
+    }
+}
+
+note bottom of SVC
+  Placeholder service
+  Returns mock recommendations []
+  No ML model integrated yet
+end note
+
+@enduml

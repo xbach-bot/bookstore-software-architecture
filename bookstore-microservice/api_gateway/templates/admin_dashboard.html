@@ -1,0 +1,344 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — BookStore{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="fas fa-shield-alt text-danger me-2"></i>Admin Dashboard</h2>
+    <span class="badge bg-danger fs-6">{{ role|upper }}</span>
+</div>
+
+<!-- ── STATS CARDS ─────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-white bg-primary">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fas fa-users fa-2x opacity-75"></i>
+                <div>
+                    <div class="fs-1 fw-bold lh-1">{{ customers|length }}</div>
+                    <div class="small">Customers</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-white bg-success">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fas fa-shopping-bag fa-2x opacity-75"></i>
+                <div>
+                    <div class="fs-1 fw-bold lh-1">{{ orders|length }}</div>
+                    <div class="small">Orders</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-white bg-warning">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fas fa-star fa-2x opacity-75"></i>
+                <div>
+                    <div class="fs-1 fw-bold lh-1">{{ reviews|length }}</div>
+                    <div class="small">Reviews</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-white bg-info">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="fas fa-dollar-sign fa-2x opacity-75"></i>
+                <div>
+                    <div class="fs-1 fw-bold lh-1">${{ total_revenue }}</div>
+                    <div class="small">Total Revenue</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── SERVICE HEALTH ──────────────────────────────────────────────────────── -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">
+        <i class="fas fa-heartbeat text-danger me-2"></i>Service Health
+    </div>
+    <div class="card-body">
+        <div class="row g-2">
+            {% for svc in service_health %}
+            <div class="col-md-2 col-4">
+                <div class="card border-0 text-center py-2
+                    {% if svc.status == 'healthy' %}bg-success bg-opacity-10 border-success
+                    {% else %}bg-danger bg-opacity-10{% endif %}">
+                    <div class="small fw-semibold">{{ svc.name }}</div>
+                    <div class="small {% if svc.status == 'healthy' %}text-success{% else %}text-danger{% endif %}">
+                        {% if svc.status == 'healthy' %}
+                            <i class="fas fa-check-circle"></i> UP
+                        {% else %}
+                            <i class="fas fa-times-circle"></i> DOWN
+                        {% endif %}
+                    </div>
+                    <div class="text-muted" style="font-size:0.7rem">{{ svc.port }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- ── CUSTOMERS ──────────────────────────────────────────────────────── -->
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="fas fa-users text-primary me-2"></i>Customers
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height:300px;overflow-y:auto">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>ID</th><th>Name</th><th>Email</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in customers %}
+                            <tr>
+                                <td class="text-muted">{{ c.id }}</td>
+                                <td class="fw-semibold">{{ c.name }}</td>
+                                <td class="text-muted small">{{ c.email }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted py-3">Chưa có customers</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── ORDERS ─────────────────────────────────────────────────────────── -->
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="fas fa-shopping-bag text-success me-2"></i>Orders (in-memory)
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height:300px;overflow-y:auto">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>Order ID</th><th>Customer</th><th>Amount</th><th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for o in orders %}
+                            <tr>
+                                <td class="font-monospace small">{{ o.id }}</td>
+                                <td>{{ o.customer_id }}</td>
+                                <td class="fw-semibold">${{ o.amount }}</td>
+                                <td>
+                                    {% if o.status == 'CONFIRMED' %}
+                                        <span class="badge bg-success">{{ o.status }}</span>
+                                    {% elif o.status == 'PENDING' %}
+                                        <span class="badge bg-warning text-dark">{{ o.status }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">{{ o.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">Chưa có đơn hàng</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── BOOKS ──────────────────────────────────────────────────────────── -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-book text-warning me-2"></i>Books Catalog — Staff Management</span>
+                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addBookModal">
+                    <i class="fas fa-plus me-1"></i>Add Book
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height:350px;overflow-y:auto">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>ID</th><th>Title</th><th>Author</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for b in books %}
+                            <tr>
+                                <td class="text-muted">{{ b.id }}</td>
+                                <td class="fw-semibold">{{ b.title }}</td>
+                                <td class="text-muted small">{{ b.author }}</td>
+                                <td class="text-danger">{{ b.price }}</td>
+                                <td><span class="badge bg-secondary">{{ b.stock }}</span></td>
+                                <td>
+                                    <button class="btn btn-xs btn-outline-primary py-0 px-1"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editBookModal{{ b.id }}"
+                                        style="font-size:.75rem">Edit</button>
+                                    <form method="post" action="{% url 'admin_delete_book' b.id %}" class="d-inline"
+                                          onsubmit="return confirm('Xóa sách này?')">
+                                        {% csrf_token %}
+                                        <button class="btn btn-xs btn-outline-danger py-0 px-1" style="font-size:.75rem">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <!-- Edit modal for this book -->
+                            <div class="modal fade" id="editBookModal{{ b.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Edit Book #{{ b.id }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="post" action="{% url 'admin_edit_book' b.id %}">
+                                            {% csrf_token %}
+                                            <div class="modal-body">
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold">Title</label>
+                                                    <input type="text" name="title" class="form-control form-control-sm" value="{{ b.title }}">
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold">Author</label>
+                                                    <input type="text" name="author" class="form-control form-control-sm" value="{{ b.author }}">
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-6 mb-2">
+                                                        <label class="form-label small fw-semibold">Price (VNĐ)</label>
+                                                        <input type="number" name="price" class="form-control form-control-sm" value="{{ b.price }}">
+                                                    </div>
+                                                    <div class="col-6 mb-2">
+                                                        <label class="form-label small fw-semibold">Stock</label>
+                                                        <input type="number" name="stock" class="form-control form-control-sm" value="{{ b.stock }}">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center text-muted py-3">Không có sách</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Add Book Modal -->
+<div class="modal fade" id="addBookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus-circle text-success me-2"></i>Add New Book</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'admin_add_book' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Author <span class="text-danger">*</span></label>
+                        <input type="text" name="author" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2">
+                            <label class="form-label small fw-semibold">Price (VNĐ)</label>
+                            <input type="number" name="price" class="form-control form-control-sm" value="0" min="0">
+                        </div>
+                        <div class="col-6 mb-2">
+                            <label class="form-label small fw-semibold">Stock</label>
+                            <input type="number" name="stock" class="form-control form-control-sm" value="0" min="0">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success btn-sm">Add Book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+    <!-- ── REVIEWS ────────────────────────────────────────────────────────── -->
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="fas fa-star text-warning me-2"></i>Recent Reviews
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height:300px;overflow-y:auto">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>Book</th><th>By</th><th>Rating</th><th>Comment</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for rv in reviews %}
+                            <tr>
+                                <td class="text-muted">Sách #{{ rv.book_id }}</td>
+                                <td class="small">{{ rv.customer_name }}</td>
+                                <td>
+                                    {% for i in rv.stars %}<i class="fas fa-star text-warning" style="font-size:.7rem"></i>{% endfor %}
+                                    {% for i in rv.empty_stars %}<i class="far fa-star text-muted" style="font-size:.7rem"></i>{% endfor %}
+                                </td>
+                                <td class="text-muted small">{{ rv.comment|truncatechars:40 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">Chưa có reviews</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── QUICK ACTIONS ──────────────────────────────────────────────────────── -->
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-header bg-white fw-bold">
+        <i class="fas fa-bolt text-warning me-2"></i>Quick Links
+    </div>
+    <div class="card-body d-flex flex-wrap gap-2">
+        <a href="http://localhost:8012/api/auth/validate/" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-key me-1"></i>Auth Service API
+        </a>
+        <a href="http://localhost:8002/api/books/" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-book me-1"></i>Books API
+        </a>
+        <a href="http://localhost:8001/api/customers/" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-users me-1"></i>Customers API
+        </a>
+        <a href="http://localhost:8004/api/orders/" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-shopping-bag me-1"></i>Orders API
+        </a>
+        <a href="http://localhost:8010/api/reviews/" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-star me-1"></i>Reviews API
+        </a>
+        <a href="/health/" target="_blank" class="btn btn-outline-danger btn-sm">
+            <i class="fas fa-heartbeat me-1"></i>Gateway Health
+        </a>
+        <a href="/metrics/" target="_blank" class="btn btn-outline-info btn-sm">
+            <i class="fas fa-chart-bar me-1"></i>Metrics
+        </a>
+    </div>
+</div>
+
+{% endblock %}

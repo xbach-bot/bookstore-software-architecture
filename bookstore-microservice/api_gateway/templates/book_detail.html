@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}{{ book.title }} — BookStore{% endblock %}
+{% block extra_css %}
+.book-detail-cover {
+    width: 100%; aspect-ratio: 3/4; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem;
+    box-shadow: 8px 12px 40px rgba(0,0,0,.25);
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+.review-card {
+    border: none; border-radius: 14px;
+    background: #f8fafc; border-left: 3px solid #2563eb;
+    transition: box-shadow .2s;
+}
+.review-card:hover { box-shadow: 0 4px 20px rgba(37,99,235,.1); }
+.avatar-circle {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: .9rem; flex-shrink: 0;
+}
+.star-row .filled { color: #f59e0b; }
+.star-row .empty  { color: #d1d5db; }
+.price-badge {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #92400e; border-radius: 12px; padding: 8px 18px;
+    font-size: 1.6rem; font-weight: 800; display: inline-block;
+}
+{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb" style="font-size:.87rem">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item active">{{ book.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row gy-5">
+        <!-- ── LEFT: cover + buy panel ──────────────────────── -->
+        <div class="col-md-4">
+            <div class="book-detail-cover">📘</div>
+
+            <div class="card border-0 rounded-4 shadow-sm mt-4 p-4">
+                <div class="mb-3 text-center">
+                    <span class="price-badge">{{ book.price }} <small style="font-size:1rem">đ</small></span>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <form action="/add-to-cart/{{ book.id }}/" method="POST">
+                        {% csrf_token %}
+                        <button class="btn btn-cart w-100 py-2 fw-semibold">
+                            <i class="fas fa-cart-plus me-2"></i>Thêm vào giỏ hàng
+                        </button>
+                    </form>
+                    <a href="/" class="btn btn-outline-secondary py-2">
+                        <i class="fas fa-arrow-left me-2"></i>Quay lại danh sách
+                    </a>
+                </div>
+                <hr class="my-3">
+                <div class="d-flex flex-column gap-2" style="font-size:.88rem">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted"><i class="fas fa-user-edit me-2"></i>Tác giả</span>
+                        <span class="fw-semibold">{{ book.author }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted"><i class="fas fa-boxes me-2"></i>Tồn kho</span>
+                        <span class="stock-badge">{{ book.stock }} quyển</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted"><i class="fas fa-hashtag me-2"></i>Mã sách</span>
+                        <span class="fw-semibold text-secondary">#{{ book.id }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── RIGHT: info + reviews ─────────────────────────── -->
+        <div class="col-md-8">
+            <div class="mb-1">
+                <span class="badge rounded-pill px-3 py-1" style="background:#eff6ff;color:#2563eb;font-size:.78rem">
+                    <i class="fas fa-bookmark me-1"></i>Sách hay
+                </span>
+            </div>
+            <h1 class="fw-bold mt-2 mb-2" style="font-family:'Playfair Display',serif;font-size:clamp(1.5rem,3vw,2.2rem)">
+                {{ book.title }}
+            </h1>
+            <p class="text-muted mb-4">
+                <i class="fas fa-pen-nib me-1"></i><strong>{{ book.author }}</strong>
+            </p>
+
+            <!-- Reviews section -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="section-title mb-0">
+                    <i class="fas fa-star me-2" style="color:#f59e0b"></i>Đánh giá &amp; Bình luận
+                </h5>
+                <span class="badge rounded-pill" style="background:#fef9ec;color:#92400e;font-size:.8rem">
+                    {{ reviews|length }} đánh giá
+                </span>
+            </div>
+
+            <!-- Write review form -->
+            {% if request.session.customer_id %}
+            <div class="card border-0 rounded-4 mb-4 p-4" style="background:#f0f9ff;border:1px solid #bae6fd!important">
+                <h6 class="fw-semibold mb-3"><i class="fas fa-pencil-alt me-2" style="color:#0284c7"></i>Viết đánh giá của bạn</h6>
+                <form action="/add-review/{{ book.id }}/" method="POST">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Điểm đánh giá</label>
+                            <select name="rating" class="form-select rounded-3">
+                                <option value="5">⭐⭐⭐⭐⭐ Xuất sắc</option>
+                                <option value="4">⭐⭐⭐⭐ Tốt</option>
+                                <option value="3">⭐⭐⭐ Bình thường</option>
+                                <option value="2">⭐⭐ Kém</option>
+                                <option value="1">⭐ Rất kém</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Nội dung</label>
+                            <input type="text" name="comment" class="form-control rounded-3"
+                                   placeholder="Nhận xét của bạn về cuốn sách..." required>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-primary w-100 rounded-3">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <div class="alert rounded-3 border-0 mb-4 py-3" style="background:#fef9ec;color:#92400e">
+                <i class="fas fa-info-circle me-2"></i>
+                Vui lòng <a href="/login/" class="fw-semibold" style="color:#92400e">đăng nhập</a> để viết đánh giá.
+            </div>
+            {% endif %}
+
+            <!-- Review list -->
+            <div class="d-flex flex-column gap-3">
+                {% for review in reviews %}
+                <div class="review-card p-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="avatar-circle">
+                            {{ review.customer_name|slice:":1"|upper }}
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                <div>
+                                    <span class="fw-semibold">{{ review.customer_name }}</span>
+                                    <div class="star-row mt-1">
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= review.rating %}
+                                                <i class="fas fa-star filled" style="font-size:.8rem"></i>
+                                            {% else %}
+                                                <i class="fas fa-star empty" style="font-size:.8rem"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <span class="text-muted" style="font-size:.8rem">
+                                    <i class="far fa-clock me-1"></i>{{ review.created_at|slice:":10" }}
+                                </span>
+                            </div>
+                            <p class="mb-0 mt-2 text-secondary" style="font-size:.93rem">{{ review.comment }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5" style="background:#f8fafc;border-radius:14px">
+                    <i class="far fa-comment-dots fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">Chưa có đánh giá nào. Hãy là người đầu tiên!</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

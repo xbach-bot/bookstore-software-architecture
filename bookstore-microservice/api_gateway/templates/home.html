@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}BookStore — Trang chủ{% endblock %}
+{% block extra_css %}
+.hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #2563eb 100%);
+    padding: 70px 0 80px;
+    position: relative;
+    overflow: hidden;
+}
+.hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-badge { background: rgba(245,158,11,.15); color: #fbbf24;
+              border: 1px solid rgba(245,158,11,.3);
+              border-radius: 20px; font-size: .8rem; font-weight: 600;
+              padding: 4px 14px; display: inline-block; margin-bottom: .8rem; }
+.hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 4vw, 3rem);
+           font-weight: 700; line-height: 1.2; }
+.hero-sub { font-size: 1.05rem; color: #94a3b8; max-width: 480px; }
+.hero-books-preview { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.hero-book-mini { width: 80px; height: 110px; border-radius: 8px; 
+                  box-shadow: 4px 4px 20px rgba(0,0,0,.4);
+                  display: flex; align-items: center; justify-content: center;
+                  font-size: 2rem; transform: rotate(-5deg); transition: transform .3s; }
+.hero-book-mini:hover { transform: rotate(0deg) scale(1.05); }
+{% endblock %}
+{% block content %}
+
+<!-- ── HERO ─────────────────────────────────────── -->
+<section class="hero text-white">
+    <div class="container">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-7">
+                <div class="hero-badge"><i class="fas fa-bolt me-1"></i>Microservices Architecture</div>
+                <h1 class="text-white mb-3">
+                    Khám Phá Thế Giới Sách<br>
+                    <span style="color:#fbbf24">Không Giới Hạn</span>
+                </h1>
+                <p class="hero-sub mb-4">Hàng ngàn đầu sách hấp dẫn, giao hàng nhanh cả nước. Tìm cuốn sách bạn yêu thích ngay hôm nay!</p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="#books" class="btn btn-warning fw-bold px-4 py-2">
+                        <i class="fas fa-search me-2"></i>Xem sách ngay
+                    </a>
+                    {% if not request.session.customer_id %}
+                    <a href="/register/" class="btn btn-outline-light px-4 py-2">Tạo tài khoản miễn phí</a>
+                    {% endif %}
+                </div>
+                <div class="mt-4 d-flex gap-4">
+                    <div><span class="text-white fw-bold fs-5">{{ books|length }}+</span><br><small class="text-secondary">Tựa sách</small></div>
+                    <div><span class="text-white fw-bold fs-5">Fast</span><br><small class="text-secondary">Giao hàng</small></div>
+                    <div><span class="text-white fw-bold fs-5">24/7</span><br><small class="text-secondary">Hỗ trợ</small></div>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-flex justify-content-center">
+                <div class="hero-books-preview">
+                    {% for book in books %}
+                    {% cycle '<div class="hero-book-mini" style="background:linear-gradient(135deg,#2563eb,#7c3aed)">📘</div>' '<div class="hero-book-mini" style="background:linear-gradient(135deg,#16a34a,#0891b2);transform:rotate(3deg)">📗</div>' '<div class="hero-book-mini" style="background:linear-gradient(135deg,#dc2626,#d97706);transform:rotate(-8deg)">📕</div>' %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── BOOK GRID ───────────────────────────────── -->
+<section id="books" class="container py-5">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h2 class="section-title mb-0">Tất Cả Sách</h2>
+            <p class="text-muted small mt-1">{{ books|length }} tựa sách hiện có</p>
+        </div>
+        <span class="badge rounded-pill px-3 py-2" style="background:#eff6ff;color:#2563eb;font-size:.85rem">
+            <i class="fas fa-fire me-1" style="color:#f59e0b"></i>Mới nhất
+        </span>
+    </div>
+
+    {% comment %} Cover color cycle {% endcomment %}
+    {% if books %}
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        {% for book in books %}
+        {% with idx=forloop.counter0 %}
+        <div class="col">
+            <div class="card book-card shadow-sm h-100">
+                <!-- Cover -->
+                <a href="/book/{{ book.id }}/" class="text-decoration-none">
+                <div class="book-cover"
+                     style="--c1:{% cycle '#2563eb' '#16a34a' '#9333ea' '#dc2626' '#0891b2' '#d97706' %};--c2:{% cycle '#7c3aed' '#0891b2' '#2563eb' '#9333ea' '#16a34a' '#dc2626' %}">
+                    {% cycle '📘' '📗' '📕' '📙' '📓' '📔' %}
+                </div>
+                </a>
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="mb-1">
+                        <span class="badge rounded-pill" style="background:#f0f9ff;color:#0369a1;font-size:.72rem">
+                            <i class="fas fa-tag me-1"></i>Sách hay
+                        </span>
+                    </div>
+                    <h5 class="card-title fw-bold mb-1 mt-2">
+                        <a href="/book/{{ book.id }}/" class="text-dark text-decoration-none stretched-link-safe">
+                            {{ book.title }}
+                        </a>
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        <i class="fas fa-user-edit me-1"></i>{{ book.author }}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                        <span class="price-tag">{{ book.price }}<small class="text-muted fs-6 fw-normal"> đ</small></span>
+                        <span class="stock-badge"><i class="fas fa-check me-1"></i>Còn {{ book.stock }}</span>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 px-4 pb-4 pt-0">
+                    <div class="d-flex gap-2">
+                        <a href="/book/{{ book.id }}/" class="btn btn-outline-secondary btn-sm flex-shrink-0">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <form action="/add-to-cart/{{ book.id }}/" method="POST" class="flex-grow-1">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-cart w-100 btn-sm py-2">
+                                <i class="fas fa-cart-plus me-1"></i>Thêm vào giỏ
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+        <p class="text-muted">Chưa có sách nào. Hãy thử lại sau!</p>
+    </div>
+    {% endif %}
+</section>
+
+<!-- ── FEATURES STRIP ────────────────────────────── -->
+<section style="background:#eff6ff;border-top:1px solid #dbeafe;border-bottom:1px solid #dbeafe" class="py-4">
+    <div class="container">
+        <div class="row text-center gy-3">
+            <div class="col-6 col-md-3">
+                <i class="fas fa-shipping-fast fa-lg mb-2" style="color:#2563eb"></i>
+                <div class="fw-semibold" style="font-size:.9rem">Giao hàng nhanh</div>
+                <div class="text-muted" style="font-size:.78rem">Trong 1-3 ngày</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <i class="fas fa-shield-alt fa-lg mb-2" style="color:#16a34a"></i>
+                <div class="fw-semibold" style="font-size:.9rem">Bảo mật JWT</div>
+                <div class="text-muted" style="font-size:.78rem">Xác thực an toàn</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <i class="fas fa-undo fa-lg mb-2" style="color:#9333ea"></i>
+                <div class="fw-semibold" style="font-size:.9rem">Saga Pattern</div>
+                <div class="text-muted" style="font-size:.78rem">Hoàn tiền tự động</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <i class="fas fa-headset fa-lg mb-2" style="color:#dc2626"></i>
+                <div class="fw-semibold" style="font-size:.9rem">Hỗ trợ 24/7</div>
+                <div class="text-muted" style="font-size:.78rem">Luôn sẵn sàng</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

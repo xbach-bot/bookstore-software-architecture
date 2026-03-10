@@ -1,0 +1,49 @@
+@startuml Pay_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Pay Service - 8005
+
+package "<<service>>\n**Pay Service - 8005**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [ReservePayment\nPOST /api/pay/reserve/] as E1
+        [ConfirmPayment\nPOST /api/pay/confirm/] as E2
+        [CancelPayment\nPOST /api/pay/cancel/] as E3
+        [HealthView\nGET /health/] as E4
+    }
+
+    package "<<component>>\n**Event Consumer**" as EVT #LightBlue {
+        [RabbitMQ Consumer\nexchange: order_events (fanout)\nqueue: pay_order_events] as C1
+    }
+
+    package "<<component>>\n**Data Layer (In-Memory)**" as DATA #LightBlue {
+        [PAYMENTS dict\n{order_id: {order_id, amount,\ncustomer_id, status}}] as M1
+    }
+}
+
+database "<<storage>>\n**In-Memory Dict**" as MEM
+queue "<<message broker>>\n**RabbitMQ\norder_events (fanout)**" as RMQ
+
+API -[dashed]-> DATA
+DATA -[dashed]-> MEM
+
+RMQ -[dashed]-> EVT : subscribe\npay_order_events queue
+C1 -[dashed]-> M1 : update status
+
+note bottom of M1
+  Payment Status Flow:
+  RESERVED -> CONFIRMED (order.confirmed)
+  RESERVED -> CANCELLED (order.cancelled)
+end note
+
+note right of C1
+  Events handled:
+  order.confirmed -> CONFIRMED
+  order.cancelled -> CANCELLED
+end note
+
+@enduml

@@ -1,0 +1,96 @@
+@startuml Overall_System_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+
+title Bookstore Microservice - Overall System Architecture
+
+actor "Browser Client" as CLIENT
+
+package "<<service>>\n**API Gateway - 8000**" as GW #LightSkyBlue {
+    [Middleware Pipeline\nLogging -> RateLimit -> JWT] as MW
+    [Views (REST Proxy)] as VIEWS
+    [Django Templates] as TPL
+}
+
+package "<<service>>\n**Customer Service - 8001**" as CS #LightSkyBlue {
+    [CustomerRegister] as CS1
+    [CustomerLogin] as CS2
+}
+
+package "<<service>>\n**Book Service - 8002**" as BS #LightSkyBlue {
+    [BookList / BookDetail\nCRUD In-Memory] as BS1
+}
+
+package "<<service>>\n**Cart Service - 8003**" as CART #LightSkyBlue {
+    [Cart API\nIn-Memory + SQLite] as CA1
+    [Cart Consumer] as CA2
+}
+
+package "<<service>>\n**Order Service - 8004**\n(Saga Orchestrator)" as OS #LightSkyBlue {
+    [Saga Orchestrator] as OS1
+    [Order Event Publisher] as OS2
+}
+
+package "<<service>>\n**Pay Service - 8005**" as PS #LightSkyBlue {
+    [Payment API\nIn-Memory] as PS1
+    [Pay Consumer] as PS2
+}
+
+package "<<service>>\n**Ship Service - 8006**" as SS #LightSkyBlue {
+    [Shipping API\nIn-Memory] as SS1
+    [Ship Consumer] as SS2
+}
+
+package "<<service>>\n**Auth Service - 8012**" as AUTH #LightSkyBlue {
+    [JWT Auth\nSQLite] as AU1
+}
+
+package "<<service>>\n**Comment/Rate - 8010**" as CR #LightSkyBlue {
+    [Review API\nSQLite] as CR1
+}
+
+package "<<service>>\n**Staff - 8007**" as ST #LightGray {
+    [Placeholder] as ST1
+}
+
+package "<<service>>\n**Manager - 8008**" as MG #LightGray {
+    [Placeholder] as MG1
+}
+
+package "<<service>>\n**Catalog - 8009**" as CAT #LightGray {
+    [Placeholder] as CAT1
+}
+
+package "<<service>>\n**Recommender AI - 8011**" as REC #LightGray {
+    [Placeholder] as REC1
+}
+
+queue "<<message broker>>\n**RabbitMQ**" as RMQ #LightCoral {
+    [cart_creation_queue\n(direct)] as Q1
+    [order_events\n(fanout exchange)] as Q2
+}
+
+CLIENT -down-> GW : HTTP
+VIEWS -down-> CS : REST
+VIEWS -down-> BS : REST
+VIEWS -down-> CART : REST
+VIEWS -down-> OS : REST
+VIEWS -down-> AUTH : REST
+VIEWS -down-> CR : REST
+
+CS1 -right-> AUTH : POST /api/auth/register/
+CS1 -down-> Q1 : publish {customer_id}
+Q1 -right-> CA2 : consume
+
+OS1 -down-> PS : POST /api/pay/reserve/
+OS1 -down-> SS : POST /api/ship/reserve/
+OS2 -down-> Q2 : publish order events
+Q2 -down-> PS2 : order.confirmed\norder.cancelled
+Q2 -down-> SS2 : order.confirmed\norder.cancelled
+
+CA1 -left-> BS : GET /api/books/{id}/
+
+@enduml

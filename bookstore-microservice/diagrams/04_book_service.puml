@@ -1,0 +1,41 @@
+@startuml Book_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Book Service - 8002
+
+package "<<service>>\n**Book Service - 8002**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [BookList\nGET /api/books/\nPOST /api/books/] as E1
+        [BookDetail\nGET /api/books/{pk}/\nPUT /api/books/{pk}/\nDELETE /api/books/{pk}/] as E2
+        [HealthView\nGET /health/] as E3
+    }
+
+    package "<<component>>\n**Data Layer (In-Memory)**" as DATA #LightBlue {
+        [BOOKS dict\n{id: {title, author, price, stock}}] as M1
+        [_next_id counter] as M2
+    }
+}
+
+database "<<storage>>\n**In-Memory Dict**" as DB
+
+API -[dashed]-> DATA
+DATA -[dashed]-> DB
+
+note bottom of M1
+  Book fields:
+  id : int (auto-increment)
+  title : string
+  author : string
+  price : int (VND)
+  stock : int
+  ---
+  Pre-seeded with 9 books
+  Data resets on service restart
+end note
+
+@enduml

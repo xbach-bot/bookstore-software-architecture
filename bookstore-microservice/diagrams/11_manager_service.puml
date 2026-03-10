@@ -1,0 +1,24 @@
+@startuml Manager_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Manager Service - 8008
+
+package "<<service>>\n**Manager Service - 8008**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [ManagerView\nGET /api/manager/] as E1
+        [HealthView\nGET /health/] as E2
+    }
+}
+
+note bottom of SVC
+  Placeholder service
+  No database or business logic
+  Returns status OK
+end note
+
+@enduml

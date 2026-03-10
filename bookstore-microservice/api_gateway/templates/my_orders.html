@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Đơn Hàng Của Tôi — BookStore{% endblock %}
+{% block extra_css %}
+.order-card {
+    border: none; border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    transition: box-shadow .2s, transform .2s;
+    overflow: hidden;
+}
+.order-card:hover {
+    box-shadow: 0 8px 30px rgba(37,99,235,.12);
+    transform: translateY(-2px);
+}
+.order-card-header {
+    background: linear-gradient(135deg, #0f172a, #1e3a5f);
+    padding: .8rem 1.4rem;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.order-card-body { padding: 1.2rem 1.4rem; }
+.detail-row { display: flex; justify-content: space-between; padding: .35rem 0; font-size: .9rem; }
+.detail-row .k { color: #64748b; }
+.detail-row .v { font-weight: 600; }
+.badge-status-confirmed { background: #d1fae5; color: #065f46; }
+.badge-status-pending   { background: #fef3c7; color: #92400e; }
+.badge-status-cancelled { background: #fee2e2; color: #991b1b; }
+{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <!-- Header -->
+    <div class="d-flex align-items-center gap-3 mb-5">
+        <div style="width:52px;height:52px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:14px;display:flex;align-items:center;justify-content:center">
+            <i class="fas fa-clipboard-list text-white fs-5"></i>
+        </div>
+        <div>
+            <h3 class="fw-bold mb-0">Lịch Sử Đơn Hàng</h3>
+            <p class="text-muted small mb-0">Tất cả đơn hàng bạn đã đặt</p>
+        </div>
+        <div class="ms-auto">
+            <span class="badge rounded-pill px-3 py-2" style="background:#eff6ff;color:#2563eb;font-size:.85rem">
+                <i class="fas fa-box me-1"></i>{{ orders|length }} đơn hàng
+            </span>
+        </div>
+    </div>
+
+    {% if orders %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        {% for order in orders %}
+        <div class="col">
+            <div class="order-card">
+                <!-- Card header -->
+                <div class="order-card-header">
+                    <span class="text-white fw-semibold" style="font-size:.9rem">
+                        <i class="fas fa-hashtag me-1" style="color:#fbbf24"></i>{{ order.id }}
+                    </span>
+                    {% if order.status == 'CONFIRMED' %}
+                        <span class="badge rounded-pill badge-status-confirmed">
+                            <i class="fas fa-check-circle me-1"></i>Xác nhận
+                        </span>
+                    {% elif order.status == 'CANCELLED' %}
+                        <span class="badge rounded-pill badge-status-cancelled">
+                            <i class="fas fa-times-circle me-1"></i>Đã huỷ
+                        </span>
+                    {% else %}
+                        <span class="badge rounded-pill badge-status-pending">
+                            <i class="fas fa-clock me-1"></i>Đang xử lý
+                        </span>
+                    {% endif %}
+                </div>
+                <!-- Card body -->
+                <div class="order-card-body">
+                    <div class="detail-row">
+                        <span class="k"><i class="fas fa-calendar-alt me-2"></i>Ngày đặt</span>
+                        <span class="v">{{ order.created_at|slice:":10" }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="k"><i class="fas fa-wallet me-2"></i>Tổng tiền</span>
+                        <span class="v" style="color:#e11d48">{{ order.amount }} đ</span>
+                    </div>
+                    {% if order.customer_id %}
+                    <div class="detail-row">
+                        <span class="k"><i class="fas fa-user me-2"></i>Khách hàng</span>
+                        <span class="v text-secondary">#{{ order.customer_id }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <div style="padding:.5rem 1.4rem 1rem">
+                    <div class="d-flex gap-2">
+                        <span class="badge w-100 py-2 text-center rounded-3"
+                              style="background:#f8fafc;color:#475569;font-size:.78rem">
+                            <i class="fas fa-microchip me-1"></i>Saga Pattern
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5" style="background:#f8fafc;border-radius:20px;border:2px dashed #e2e8f0">
+        <i class="fas fa-box-open fa-4x text-muted mb-3" style="opacity:.3"></i>
+        <h5 class="text-muted mb-2">Chưa có đơn hàng nào</h5>
+        <p class="text-muted small mb-4">Hãy khám phá và mua những cuốn sách bạn yêu thích!</p>
+        <a href="/" class="btn btn-primary px-4 rounded-3">
+            <i class="fas fa-shopping-bag me-2"></i>Mua sắm ngay
+        </a>
+    </div>
+    {% endif %}
+
+    {% if orders %}
+    <div class="text-center mt-5">
+        <a href="/" class="btn btn-outline-primary px-5 rounded-3">
+            <i class="fas fa-arrow-left me-2"></i>Tiếp tục mua sắm
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

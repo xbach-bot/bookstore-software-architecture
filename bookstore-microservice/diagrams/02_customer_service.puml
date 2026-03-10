@@ -1,0 +1,52 @@
+@startuml Customer_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Customer Service - 8001
+
+package "<<service>>\n**Customer Service - 8001**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [CustomerRegister\nPOST /api/customers/] as E1
+        [CustomerLogin\nPOST /api/customers/login/] as E2
+        [HealthView\nGET /health/] as E3
+    }
+
+    package "<<component>>\n**Serialization Layer**" as SER #LightBlue {
+        [CustomerSerializer] as SR1
+    }
+
+    package "<<component>>\n**Data Layer**" as DATA #LightBlue {
+        [Customer] as M1
+    }
+
+    package "<<component>>\n**Event Publisher**" as EVT #LightBlue {
+        [RabbitMQ Producer\ncart_creation_queue] as P1
+    }
+}
+
+database "<<database>>\n**SQLite (db.sqlite3)**" as DB
+
+database "<<external>>\n**Auth Service :8012**" as AUTH
+queue "<<message broker>>\n**RabbitMQ**" as RMQ
+
+API -[dashed]-> SER
+SER -[dashed]-> DATA
+DATA -[dashed]-> DB
+
+E1 -[dashed]-> AUTH : POST /api/auth/register/\n{email, password, role, customer_id}
+E1 -[dashed]-> EVT
+EVT -[dashed]-> RMQ : publish cart_creation_queue\n{customer_id, customer_name}
+E2 -[dashed]-> AUTH : POST /api/auth/login/\n{email, password}
+
+note bottom of M1
+  id : AutoField (PK)
+  name : CharField
+  email : EmailField (unique)
+  password : CharField (bcrypt hash)
+end note
+
+@enduml

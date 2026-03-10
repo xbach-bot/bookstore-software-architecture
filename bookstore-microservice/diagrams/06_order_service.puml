@@ -1,0 +1,56 @@
+@startuml Order_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Order Service - 8004 (Saga Orchestrator)
+
+package "<<service>>\n**Order Service - 8004**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [CreateOrder\nPOST /api/orders/] as E1
+        [ListOrders\nGET /api/orders/?customer_id=] as E2
+        [HealthView\nGET /health/] as E3
+    }
+
+    package "<<component>>\n**Saga Orchestrator**" as SAGA #LightBlue {
+        [Step 1: Create Order\nstatus = PENDING] as S1
+        [Step 2: Reserve Payment\nPOST pay/reserve/] as S2
+        [Step 3: Reserve Shipping\nPOST ship/reserve/] as S3
+        [Step 4: Confirm Order\nstatus = CONFIRMED\npublish order.confirmed] as S4
+        [Compensate\nstatus = CANCELLED\npublish order.cancelled] as S5
+    }
+
+    package "<<component>>\n**Event Publisher**" as EVT #LightBlue {
+        [RabbitMQ Producer\nexchange: order_events\ntype: fanout] as P1
+    }
+
+    package "<<component>>\n**Data Layer (In-Memory)**" as DATA #LightBlue {
+        [ORDERS dict\n{order_id: {id, customer_id,\namount, status, created_at}}] as M1
+    }
+}
+
+database "<<storage>>\n**In-Memory Dict**" as MEM
+database "<<external>>\n**Pay Service :8005**" as PAY
+database "<<external>>\n**Ship Service :8006**" as SHIP
+queue "<<message broker>>\n**RabbitMQ\norder_events (fanout)**" as RMQ
+
+API -[dashed]-> SAGA
+SAGA -[dashed]-> DATA
+DATA -[dashed]-> MEM
+
+S1 --> S2
+S2 --> S3 : success
+S3 --> S4 : success
+S2 --> S5 : failure
+S3 --> S5 : failure
+
+S2 -[dashed]-> PAY : POST /api/pay/reserve/\n{order_id, amount, customer_id}
+S3 -[dashed]-> SHIP : POST /api/ship/reserve/\n{order_id, customer_id}
+S4 -[dashed]-> EVT
+S5 -[dashed]-> EVT
+EVT -[dashed]-> RMQ : publish\n{event, order_id, customer_id, amount}
+
+@enduml

@@ -1,0 +1,42 @@
+@startuml CommentRate_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Comment/Rate Service - 8010
+
+package "<<service>>\n**Comment/Rate Service - 8010**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [ReviewListCreate\nGET /api/reviews/?book_id=\nPOST /api/reviews/] as E1
+        [HealthView\nGET /health/] as E2
+    }
+
+    package "<<component>>\n**Serialization Layer**" as SER #LightBlue {
+        [ReviewSerializer] as SR1
+    }
+
+    package "<<component>>\n**Data Layer**" as DATA #LightBlue {
+        [Review] as M1
+    }
+}
+
+database "<<database>>\n**SQLite (db.sqlite3)**" as DB
+
+API -[dashed]-> SER
+SER -[dashed]-> DATA
+DATA -[dashed]-> DB
+
+note bottom of M1
+  id : AutoField (PK)
+  book_id : IntegerField
+  customer_id : IntegerField
+  customer_name : CharField
+  rating : IntegerField (1-5)
+  comment : TextField
+  created_at : DateTimeField
+end note
+
+@enduml

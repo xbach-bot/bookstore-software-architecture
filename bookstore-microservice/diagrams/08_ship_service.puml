@@ -1,0 +1,49 @@
+@startuml Ship_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Ship Service - 8006
+
+package "<<service>>\n**Ship Service - 8006**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [ReserveShipping\nPOST /api/ship/reserve/] as E1
+        [ConfirmShipping\nPOST /api/ship/confirm/] as E2
+        [CancelShipping\nPOST /api/ship/cancel/] as E3
+        [HealthView\nGET /health/] as E4
+    }
+
+    package "<<component>>\n**Event Consumer**" as EVT #LightBlue {
+        [RabbitMQ Consumer\nexchange: order_events (fanout)\nqueue: ship_order_events] as C1
+    }
+
+    package "<<component>>\n**Data Layer (In-Memory)**" as DATA #LightBlue {
+        [SHIPMENTS dict\n{order_id: {order_id,\ncustomer_id, status}}] as M1
+    }
+}
+
+database "<<storage>>\n**In-Memory Dict**" as MEM
+queue "<<message broker>>\n**RabbitMQ\norder_events (fanout)**" as RMQ
+
+API -[dashed]-> DATA
+DATA -[dashed]-> MEM
+
+RMQ -[dashed]-> EVT : subscribe\nship_order_events queue
+C1 -[dashed]-> M1 : update status
+
+note bottom of M1
+  Shipment Status Flow:
+  RESERVED -> DISPATCHED (order.confirmed)
+  RESERVED -> CANCELLED (order.cancelled)
+end note
+
+note right of C1
+  Events handled:
+  order.confirmed -> DISPATCHED
+  order.cancelled -> CANCELLED
+end note
+
+@enduml

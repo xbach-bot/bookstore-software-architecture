@@ -1,0 +1,52 @@
+@startuml Cart_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Cart Service - 8003
+
+package "<<service>>\n**Cart Service - 8003**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [CreateCart\nPOST /api/carts/] as E1
+        [AddItem\nPOST /api/cart-items/] as E2
+        [GetCart\nGET /api/cart/{customer_id}/] as E3
+        [ClearCart\nDELETE /api/cart/{customer_id}/] as E4
+        [HealthView\nGET /health/] as E5
+    }
+
+    package "<<component>>\n**Event Consumer**" as EVT #LightBlue {
+        [RabbitMQ Consumer\ncart_creation_queue\nstart_consumer command] as C1
+    }
+
+    package "<<component>>\n**Data Layer**" as DATA #LightBlue {
+        [CART_STORE dict\n{customer_id: [items]}] as M1
+        [Cart (Django Model)] as M2
+    }
+}
+
+database "<<database>>\n**SQLite (db.sqlite3)**" as DB
+database "<<storage>>\n**In-Memory Dict**" as MEM
+database "<<external>>\n**Book Service :8002**" as BOOK
+queue "<<message broker>>\n**RabbitMQ\ncart_creation_queue**" as RMQ
+
+API -[dashed]-> DATA
+M1 -[dashed]-> MEM
+M2 -[dashed]-> DB
+
+E2 -[dashed]-> BOOK : GET /api/books/{book_id}/\n(fetch book info)
+
+RMQ -[dashed]-> EVT : consume\n{customer_id, customer_name}
+C1 -[dashed]-> M2 : Cart.objects.get_or_create()
+
+note bottom of M1
+  Cart Item fields:
+  book_id : int
+  book_title : string
+  author : string
+  price : int
+end note
+
+@enduml

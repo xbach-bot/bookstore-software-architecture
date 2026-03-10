@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Đặt Hàng Thành Công — BookStore{% endblock %}
+{% block extra_css %}
+.success-hero {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border-radius: 24px; text-align: center; padding: 3rem 2rem;
+    border: 1px solid #a7f3d0;
+}
+.success-icon-wrap {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: linear-gradient(135deg, #059669, #10b981);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem;
+    box-shadow: 0 8px 30px rgba(5,150,105,.3);
+    animation: popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+}
+.order-info-card {
+    background: #fff; border-radius: 16px;
+    border: 1px solid #e2e8f0; overflow: hidden;
+}
+.order-info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .8rem 1.4rem; border-bottom: 1px solid #f1f5f9;
+    font-size: .93rem;
+}
+.order-info-row:last-child { border-bottom: none; }
+.order-info-row .k { color: #64748b; }
+.order-info-row .v { font-weight: 600; }
+.steps-wrap { display: flex; justify-content: center; gap: 0; }
+.step-item { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+.step-item::before {
+    content: ''; position: absolute; top: 18px; right: -50%; width: 100%; height: 2px;
+    background: #bbf7d0; z-index: 0;
+}
+.step-item:last-child::before { display: none; }
+.step-dot {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #059669, #10b981);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: .8rem; z-index: 1; position: relative;
+    box-shadow: 0 2px 8px rgba(5,150,105,.3);
+}
+.step-label { font-size: .72rem; color: #059669; font-weight: 600; margin-top: .5rem; text-align: center; }
+{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:720px">
+    <!-- Success hero -->
+    <div class="success-hero mb-4">
+        <div class="success-icon-wrap">
+            <i class="fas fa-check fa-2x text-white"></i>
+        </div>
+        <h2 class="fw-bold mb-2" style="font-family:'Playfair Display',serif;color:#065f46">
+            Đặt Hàng Thành Công!
+        </h2>
+        <p class="text-muted mb-0">
+            Cảm ơn bạn đã mua hàng tại BookStore. Hệ thống Microservices đang xử lý đơn hàng của bạn.
+        </p>
+    </div>
+
+    <!-- Order tracking steps -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h6 class="fw-semibold text-center mb-4 text-muted">Trạng thái xử lý đơn hàng</h6>
+        <div class="steps-wrap">
+            <div class="step-item">
+                <div class="step-dot"><i class="fas fa-check"></i></div>
+                <div class="step-label">Nhận đơn</div>
+            </div>
+            <div class="step-item">
+                <div class="step-dot"><i class="fas fa-cog"></i></div>
+                <div class="step-label">Xác nhận</div>
+            </div>
+            <div class="step-item">
+                <div class="step-dot"><i class="fas fa-box"></i></div>
+                <div class="step-label">Đóng gói</div>
+            </div>
+            <div class="step-item">
+                <div class="step-dot"><i class="fas fa-truck"></i></div>
+                <div class="step-label">Giao hàng</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order details -->
+    <div class="order-info-card mb-4">
+        <div class="px-4 py-3" style="background:linear-gradient(135deg,#0f172a,#1e3a5f)">
+            <h6 class="mb-0 text-white fw-semibold">
+                <i class="fas fa-receipt me-2" style="color:#fbbf24"></i>Chi Tiết Đơn Hàng
+            </h6>
+        </div>
+        {% if info %}
+        <div class="order-info-row">
+            <span class="k"><i class="fas fa-hashtag me-2"></i>Mã đơn hàng</span>
+            <span class="v" style="color:#2563eb">#{{ info.order_id }}</span>
+        </div>
+        <div class="order-info-row">
+            <span class="k"><i class="fas fa-info-circle me-2"></i>Trạng thái</span>
+            <span class="badge rounded-pill" style="background:#d1fae5;color:#065f46">{{ info.status }}</span>
+        </div>
+        {% if info.amount %}
+        <div class="order-info-row">
+            <span class="k"><i class="fas fa-wallet me-2"></i>Tổng tiền</span>
+            <span class="v" style="color:#dc2626">{{ info.amount }} đ</span>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="order-info-row">
+            <span class="text-muted">Đơn hàng đã được tạo thành công.</span>
+        </div>
+        {% endif %}
+        <div class="order-info-row">
+            <span class="k"><i class="fas fa-shield-alt me-2"></i>Bảo đảm</span>
+            <span class="v" style="color:#059669">Saga Pattern — Hoàn tiền tự động</span>
+        </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="d-flex gap-3 flex-wrap">
+        <a href="/my-orders/" class="btn btn-outline-primary flex-grow-1 py-2 rounded-3">
+            <i class="fas fa-list me-2"></i>Xem đơn hàng của tôi
+        </a>
+        <a href="/" class="btn btn-primary flex-grow-1 py-2 rounded-3">
+            <i class="fas fa-home me-2"></i>Về trang chủ
+        </a>
+    </div>
+</div>
+{% endblock %}

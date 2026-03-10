@@ -1,0 +1,235 @@
+version: '3.8'
+
+# Shared JWT secret — all services read this env var
+x-jwt-env: &jwt-env
+  JWT_SECRET_KEY: "bookstore-jwt-shared-secret-key-2026"
+
+services:
+  # ================================================================
+  # GROUP 0: MESSAGE BROKER
+  # ================================================================
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # Management UI  →  http://localhost:15672  (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  # ================================================================
+  # GROUP 1: AUTH SERVICE  (JWT issuer + validator)
+  # ================================================================
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./auth_service:/app
+    ports: ["8012:8000"]
+    environment:
+      <<: *jwt-env
+
+  # ================================================================
+  # GROUP 2: CORE SERVICES
+  # ================================================================
+  customer-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./customer_service:/app
+    ports: ["8001:8000"]
+    environment:
+      <<: *jwt-env
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  book-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./book_service:/app
+    ports: ["8002:8000"]
+    environment:
+      <<: *jwt-env
+
+  cart-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./cart_service:/app
+    ports: ["8003:8000"]
+    environment:
+      <<: *jwt-env
+      USE_DOCKER_HOSTNAMES: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Consumer: listens to cart_creation_queue, auto-creates cart on new customer registration
+  cart-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./cart_service:/app
+    command: python manage.py start_consumer
+    environment:
+      <<: *jwt-env
+      USE_DOCKER_HOSTNAMES: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./order_service:/app
+    ports: ["8004:8000"]
+    environment:
+      <<: *jwt-env
+      USE_DOCKER_HOSTNAMES: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # ================================================================
+  # GROUP 3: SUPPORT SERVICES
+  # ================================================================
+  pay-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./pay_service:/app
+    ports: ["8005:8000"]
+    environment:
+      <<: *jwt-env
+      USE_DOCKER_HOSTNAMES: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Consumer: listens to order_events exchange, handles order.confirmed / order.cancelled
+  pay-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./pay_service:/app
+    command: python manage.py start_consumer
+    environment:
+      <<: *jwt-env
+      USE_DOCKER_HOSTNAMES: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  ship-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./ship_service:/app
+    ports: ["8006:8000"]
+    environment:
+      <<: *jwt-env
+      USE_DOCKER_HOSTNAMES: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Consumer: listens to order_events exchange, handles order.confirmed / order.cancelled
+  ship-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./ship_service:/app
+    command: python manage.py start_consumer
+    environment:
+      <<: *jwt-env
+      USE_DOCKER_HOSTNAMES: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  staff-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./staff_service:/app
+    ports: ["8007:8000"]
+    environment:
+      <<: *jwt-env
+
+  manager-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./manager_service:/app
+    ports: ["8008:8000"]
+    environment:
+      <<: *jwt-env
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./catalog_service:/app
+    ports: ["8009:8000"]
+    environment:
+      <<: *jwt-env
+
+  comment-rate-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./comment_rate_service:/app
+    ports: ["8010:8000"]
+    environment:
+      <<: *jwt-env
+
+  recommender-ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./recommender_ai_service:/app
+    ports: ["8011:8000"]
+    environment:
+      <<: *jwt-env
+
+  # ================================================================
+  # GROUP 4: API GATEWAY
+  # ================================================================
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./api_gateway:/app
+    ports: ["8000:8000"]
+    environment:
+      <<: *jwt-env
+      RATE_LIMIT_PER_MINUTE: "100"
+    depends_on:
+      - auth-service
+      - customer-service
+      - book-service
+      - order-service
+      - pay-service
+      - ship-service
+      - comment-rate-service

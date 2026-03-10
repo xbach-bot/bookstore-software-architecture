@@ -1,0 +1,80 @@
+@startuml API_Gateway_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title API Gateway - 8000
+
+package "<<service>>\n**API Gateway - 8000**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**Middleware Pipeline**" as MW #LightBlue {
+        [RequestLoggingMiddleware] as M1
+        [RateLimitMiddleware] as M2
+        [JWTAuthMiddleware] as M3
+    }
+
+    package "<<component>>\n**API Layer (Views)**" as API #LightBlue {
+        [LoginView] as V1
+        [RegisterView] as V2
+        [HomeView] as V3
+        [CartView] as V4
+        [AddToCartView] as V5
+        [CheckoutView] as V6
+        [MyOrdersView] as V7
+        [BookDetailView] as V8
+        [AddReviewView] as V9
+        [AdminDashboardView] as V10
+        [AdminAddBookView] as V11
+        [AdminEditBookView] as V12
+        [AdminDeleteBookView] as V13
+        [HealthView] as V14
+        [MetricsView] as V15
+    }
+
+    package "<<component>>\n**Template Layer**" as TPL #LightBlue {
+        [base.html] as T1
+        [home.html] as T2
+        [login.html] as T3
+        [register.html] as T4
+        [cart.html] as T5
+        [book_detail.html] as T6
+        [my_orders.html] as T7
+        [admin_dashboard.html] as T8
+        [success.html] as T9
+    }
+
+    package "<<component>>\n**Session Store**" as SESS #LightBlue {
+        [customer_id] as S1
+        [jwt_token] as S2
+        [user_role] as S3
+        [customer_name] as S4
+    }
+}
+
+database "<<external>>\n**Auth Service :8012**" as AUTH
+database "<<external>>\n**Customer Service :8001**" as CUST
+database "<<external>>\n**Book Service :8002**" as BOOK
+database "<<external>>\n**Cart Service :8003**" as CART
+database "<<external>>\n**Order Service :8004**" as ORDER
+database "<<external>>\n**Comment/Rate Service :8010**" as REVIEW
+
+MW -[dashed]-> API
+API -[dashed]-> TPL
+API -[dashed]-> SESS
+
+V1 -[dashed]-> AUTH : POST /api/auth/login/
+V2 -[dashed]-> CUST : POST /api/customers/
+V3 -[dashed]-> BOOK : GET /api/books/
+V4 -[dashed]-> CART : GET /api/cart/{cid}/
+V5 -[dashed]-> CART : POST /api/cart-items/
+V6 -[dashed]-> ORDER : POST /api/orders/
+V7 -[dashed]-> ORDER : GET /api/orders/
+V8 -[dashed]-> BOOK : GET /api/books/{id}/
+V9 -[dashed]-> REVIEW : POST /api/reviews/
+V11 -[dashed]-> BOOK : POST /api/books/
+V12 -[dashed]-> BOOK : PUT /api/books/{id}/
+V13 -[dashed]-> BOOK : DELETE /api/books/{id}/
+
+@enduml

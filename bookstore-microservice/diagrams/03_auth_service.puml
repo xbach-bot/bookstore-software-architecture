@@ -1,0 +1,59 @@
+@startuml Auth_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Auth Service - 8012
+
+package "<<service>>\n**Auth Service - 8012**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [RegisterView\nPOST /api/auth/register/] as E1
+        [LoginView\nPOST /api/auth/login/] as E2
+        [ValidateTokenView\nPOST /api/auth/validate/] as E3
+        [HealthView\nGET /health/] as E4
+    }
+
+    package "<<component>>\n**Serialization Layer**" as SER #LightBlue {
+        [AuthUserSerializer] as SR1
+    }
+
+    package "<<component>>\n**Security Layer**" as SEC #LightBlue {
+        [_issue_token()\nJWT HS256 signing] as JWT1
+        [set_password()\nmake_password (bcrypt)] as PW1
+        [verify_password()\ncheck_password (bcrypt)] as PW2
+    }
+
+    package "<<component>>\n**Data Layer**" as DATA #LightBlue {
+        [AuthUser] as M1
+    }
+}
+
+database "<<database>>\n**SQLite (db.sqlite3)**" as DB
+
+API -[dashed]-> SER
+API -[dashed]-> SEC
+SER -[dashed]-> DATA
+DATA -[dashed]-> DB
+
+note bottom of M1
+  id : AutoField (PK)
+  email : EmailField (unique)
+  password_hash : CharField
+  role : CharField [customer, staff, manager, admin]
+  customer_id : IntegerField (nullable)
+  is_active : BooleanField
+  created_at : DateTimeField
+end note
+
+note right of JWT1
+  JWT Payload:
+  {user_id, email, role,
+   customer_id, iat, exp}
+  Secret: JWT_SECRET_KEY
+  Algorithm: HS256
+end note
+
+@enduml

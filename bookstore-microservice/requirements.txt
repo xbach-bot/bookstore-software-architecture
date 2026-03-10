@@ -1,0 +1,7 @@
+django
+djangorestframework
+requests
+psycopg2-binary
+djangorestframework-simplejwt
+PyJWT
+pika

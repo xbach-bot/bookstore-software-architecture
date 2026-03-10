@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BookStore — Sách hay mỗi ngày{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bs-primary: #2563eb;
+            --accent:     #f59e0b;
+            --dark:       #0f172a;
+            --card-radius: 14px;
+        }
+        body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #1e293b; }
+        .brand-font { font-family: 'Playfair Display', serif; }
+
+        /* ── NAVBAR ── */
+        .navbar { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%) !important;
+                  box-shadow: 0 2px 20px rgba(0,0,0,.3); padding: .85rem 0; }
+        .navbar-brand { font-family: 'Playfair Display', serif; font-size: 1.5rem;
+                        letter-spacing: -.3px; }
+        .navbar-brand span { color: var(--accent); }
+        .navbar .nav-link { font-weight: 500; font-size: .92rem;
+                            transition: color .2s; padding: .45rem .8rem !important; }
+        .navbar .nav-link:hover { color: var(--accent) !important; }
+        .nav-badge { background: #ef4444; color: #fff; border-radius: 50%;
+                     font-size: .65rem; padding: 2px 5px; margin-left: 2px;
+                     vertical-align: super; }
+        .navbar .btn-nav-login { background: var(--accent); color: #0f172a !important;
+                                  font-weight: 600; border-radius: 6px;
+                                  padding: .4rem .9rem !important; transition: opacity .2s; }
+        .navbar .btn-nav-login:hover { opacity: .85; }
+        .user-greeting { color: #fbbf24 !important; font-weight: 600; font-size: .88rem; }
+
+        /* ── CARDS ── */
+        .book-card { border-radius: var(--card-radius); border: none;
+                     transition: transform .25s, box-shadow .25s;
+                     overflow: hidden; background: #fff; }
+        .book-card:hover { transform: translateY(-6px);
+                           box-shadow: 0 12px 40px rgba(0,0,0,.12) !important; }
+        .book-cover { height: 200px; display: flex; align-items: center;
+                      justify-content: center; font-size: 4rem;
+                      background: linear-gradient(135deg, var(--c1, #2563eb), var(--c2, #7c3aed)); }
+        .price-tag { font-size: 1.3rem; font-weight: 700; color: #e11d48; }
+        .stock-badge { background: #dcfce7; color: #15803d; font-size: .75rem;
+                       border-radius: 20px; padding: 3px 10px; font-weight: 600; }
+        .btn-cart { background: #2563eb; color: #fff; border: none;
+                    border-radius: 8px; font-weight: 600; transition: background .2s; }
+        .btn-cart:hover { background: #1d4ed8; color: #fff; }
+
+        /* ── FORMS ── */
+        .form-control:focus, .form-select:focus {
+            border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+        .form-label { font-weight: 500; font-size: .9rem; color: #374151; }
+        .input-group-text { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; }
+
+        /* ── ALERTS ── */
+        .alert { border-radius: 10px; border: none;
+                 font-size: .9rem; padding: .7rem 1rem; }
+
+        /* ── FOOTER ── */
+        footer { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+                 color: #94a3b8; font-size: .85rem; }
+        footer a { color: #fbbf24; text-decoration: none; }
+        footer a:hover { color: #fff; }
+
+        /* ── MISC ── */
+        .section-title { font-family: 'Playfair Display', serif;
+                         font-size: 1.7rem; font-weight: 700; color: #0f172a; }
+        .star-filled { color: #f59e0b; }
+        .star-empty  { color: #d1d5db; }
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- ── NAVBAR ──────────────────────────────────── -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand text-white" href="/">
+                <i class="fas fa-book-open me-2" style="color:var(--accent)"></i>
+                Book<span>Store</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link text-white" href="/"><i class="fas fa-home me-1"></i>Trang chủ</a></li>
+                    {% if request.session.user_role %}
+                        {% if request.session.user_role != 'customer' %}
+                        <li class="nav-item">
+                            <a class="nav-link fw-semibold" style="color:#fbbf24" href="/admin-panel/">
+                                <i class="fas fa-shield-alt me-1"></i>Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav align-items-center gap-1">
+                    {% if request.session.customer_id %}
+                        <li class="nav-item">
+                            <span class="nav-link user-greeting">
+                                <i class="fas fa-user-circle me-1"></i>{{ request.session.customer_name }}
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white" href="/my-orders/">
+                                <i class="fas fa-box me-1"></i>Đơn hàng
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white" href="/cart/">
+                                <i class="fas fa-shopping-cart"></i> Giỏ hàng
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white opacity-75" href="/logout/">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link text-white" href="/login/">Đăng nhập</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link btn-nav-login ms-1" href="/register/">Đăng ký</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ── ALERTS ───────────────────────────────────── -->
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+            <i class="fas fa-{% if message.tags == 'success' %}check-circle text-success{% elif message.tags == 'error' %}exclamation-circle text-danger{% else %}info-circle text-info{% endif %} me-2"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="flex-grow-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ── FOOTER ───────────────────────────────────── -->
+    <footer class="py-4 mt-5">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <span class="brand-font text-white fs-5">
+                        <i class="fas fa-book-open me-2" style="color:var(--accent)"></i>BookStore
+                    </span>
+                    <p class="mt-1 mb-0" style="font-size:.82rem">Sách hay mỗi ngày, giao hàng nhanh chóng.</p>
+                </div>
+                <div class="col-md-4 text-center mb-3 mb-md-0">
+                    <small>&copy; 2026 OpenBook Microservices &mdash; Assignment 06</small>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="/health/" class="me-3"><i class="fas fa-heartbeat me-1"></i>Health</a>
+                    <a href="/metrics/"><i class="fas fa-chart-bar me-1"></i>Metrics</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

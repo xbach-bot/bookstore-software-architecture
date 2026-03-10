@@ -1,0 +1,24 @@
+@startuml Catalog_Service_Architecture
+!theme plain
+skinparam backgroundColor #87CEEB
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+title Catalog Service - 8009
+
+package "<<service>>\n**Catalog Service - 8009**" as SVC #LightSkyBlue {
+
+    package "<<component>>\n**API Layer**" as API #LightBlue {
+        [CatalogView\nGET /api/catalog/] as E1
+        [HealthView\nGET /health/] as E2
+    }
+}
+
+note bottom of SVC
+  Placeholder service
+  No database or business logic
+  Returns status OK
+end note
+
+@enduml
