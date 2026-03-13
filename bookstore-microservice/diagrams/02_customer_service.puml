@@ -17,10 +17,14 @@ package "<<service>>\n**Customer Service - 8001**" as SVC #LightSkyBlue {
 
     package "<<component>>\n**Serialization Layer**" as SER #LightBlue {
         [CustomerSerializer] as SR1
+        [FullNameSerializer] as SR2
+        [AddressSerializer] as SR3
     }
 
     package "<<component>>\n**Data Layer**" as DATA #LightBlue {
         [Customer] as M1
+        [FullName] as M2
+        [Address] as M3
     }
 
     package "<<component>>\n**Event Publisher**" as EVT #LightBlue {
@@ -42,11 +46,32 @@ E1 -[dashed]-> EVT
 EVT -[dashed]-> RMQ : publish cart_creation_queue\n{customer_id, customer_name}
 E2 -[dashed]-> AUTH : POST /api/auth/login/\n{email, password}
 
+M1 -down-> M2 : full_name\n(OneToOne)
+M1 -down-> M3 : address\n(OneToOne)
+
 note bottom of M1
   id : AutoField (PK)
   name : CharField
   email : EmailField (unique)
-  password : CharField (bcrypt hash)
+  password : CharField (hashed)
+  phone : CharField
+  full_name_id : FK -> FullName
+  address_id : FK -> Address
+  created_at : DateTimeField
+end note
+
+note bottom of M2
+  id : AutoField (PK)
+  first_name : CharField
+  last_name : CharField
+end note
+
+note bottom of M3
+  id : AutoField (PK)
+  street : CharField
+  city : CharField
+  district : CharField
+  zip_code : CharField
 end note
 
 @enduml

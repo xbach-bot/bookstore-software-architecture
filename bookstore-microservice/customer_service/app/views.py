@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 import requests
 
-from .models import Customer
+from .models import Customer, FullName, Address
 from .serializers import CustomerSerializer
 
 logger = logging.getLogger(__name__)
@@ -29,6 +29,14 @@ class CustomerRegister(APIView):
 
         raw_password = data.get('password', '')
         data['password'] = make_password(raw_password)
+
+        # Tự động tạo FullName từ trường name nếu không có full_name
+        if 'full_name' not in data and data.get('name'):
+            parts = data['name'].strip().split(' ', 1)
+            data['full_name'] = {
+                'last_name': parts[0],
+                'first_name': parts[1] if len(parts) > 1 else '',
+            }
 
         serializer = CustomerSerializer(data=data)
         if not serializer.is_valid():
